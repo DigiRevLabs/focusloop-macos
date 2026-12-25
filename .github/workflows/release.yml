@@ -1,0 +1,40 @@
+name: Release FocusLoop macOS
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build and bundle FocusLoop.app
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          bash scripts/bundle-app.sh "${VERSION}"
+
+      - name: Package zip and checksum
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent FocusLoop.app "FocusLoop-${VERSION}-macos.zip"
+          shasum -a 256 "FocusLoop-${VERSION}-macos.zip" > "FocusLoop-${VERSION}-macos.zip.sha256"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/FocusLoop-*-macos.zip
+            dist/FocusLoop-*-macos.zip.sha256
+
