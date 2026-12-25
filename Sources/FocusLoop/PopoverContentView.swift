@@ -5,6 +5,9 @@ import FocusLoopCore
 struct PopoverContentView: View {
     @Bindable var engine: FocusTimerEngine
     let launchAtLogin: LaunchAtLoginManager
+    let isWindowMode: Bool
+    var isFloating: Binding<Bool>? = nil
+    var onOpenMainWindow: (() -> Void)? = nil
 
     @State private var showSettings = false
 
@@ -13,76 +16,173 @@ struct PopoverContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            headerRow
-            timerRing
-            controlsRow
-            presetRow
-            if showSettings {
-                settingsPanel
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+        ZStack {
+            // Subtle ambient top glow matching current phase
+            RadialGradient(
+                colors: [
+                    accent.opacity(engine.status == .running ? 0.16 : 0.08),
+                    Color.clear
+                ],
+                center: .top,
+                startRadius: 10,
+                endRadius: 230
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                headerRow
+                timerRing
+                controlsRow
+                presetRow
+                if showSettings {
+                    settingsPanel
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                footerRow
             }
-            footerRow
+            .padding(.horizontal, 20)
+            .padding(.top, isWindowMode ? 10 : 18)
+            .padding(.bottom, 18)
         }
-        .padding(18)
-        .frame(width: 304)
+        .frame(width: 320)
         .background(FocusTheme.background)
         .foregroundStyle(FocusTheme.textPrimary)
-        .animation(.snappy(duration: 0.2), value: showSettings)
-        .animation(.easeOut(duration: 0.25), value: engine.phase)
+        .animation(.snappy(duration: 0.22), value: showSettings)
+        .animation(.easeOut(duration: 0.3), value: engine.phase)
     }
 
     private var headerRow: some View {
-        HStack {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(accent)
-                    .frame(width: 7, height: 7)
+        HStack(spacing: 8) {
+            HStack(spacing: 7) {
+                ZStack {
+                    Circle()
+                        .fill(accent.opacity(0.22))
+                        .frame(width: 16, height: 16)
+                    Circle()
+                        .stroke(accent, lineWidth: 1.8)
+                        .frame(width: 10, height: 10)
+                    Circle()
+                        .fill(accent)
+                        .frame(width: 3.5, height: 3.5)
+                }
+
                 Text("FOCUSLOOP")
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .tracking(1.4)
-                    .foregroundStyle(FocusTheme.textMuted)
+                    .tracking(1.6)
+                    .foregroundStyle(FocusTheme.textPrimary.opacity(0.85))
             }
 
             Spacer()
 
+            // 4-loop cycle progress pills
             HStack(spacing: 4) {
                 ForEach(0..<FocusTimerEngine.loopsPerCycle, id: \.self) { index in
-                    Circle()
+                    Capsule()
                         .fill(
                             index < engine.completedFocusInCycle
                                 ? accent
                                 : Color.white.opacity(0.14)
                         )
-                        .frame(width: 6, height: 6)
+                        .frame(width: index < engine.completedFocusInCycle ? 12 : 6, height: 5)
+                        .animation(.snappy(duration: 0.25), value: engine.completedFocusInCycle)
                 }
             }
             .help("Completed focus loops in current 4-loop cycle")
+
+            if isWindowMode, let isFloating {
+                Button {
+                    isFloating.wrappedValue.toggle()
+                } label: {
+                    Image(systemName: isFloating.wrappedValue ? "pin.fill" : "pin")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(isFloating.wrappedValue ? accent : FocusTheme.textMuted)
+                        .frame(width: 24, height: 24)
+                        .background(
+                            isFloating.wrappedValue
+                                ? accent.opacity(0.14)
+                                : Color.white.opacity(0.05)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .help(isFloating.wrappedValue ? "Unpin from top" : "Pin window on top")
+            } else if let onOpenMainWindow {
+                Button {
+                    onOpenMainWindow()
+                } label: {
+                    Image(systemName: "macwindow")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(FocusTheme.textMuted)
+                        .frame(width: 24, height: 24)
+                        .background(Color.white.opacity(0.05))
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .help("Open FocusLoop window")
+            }
         }
     }
 
     private var timerRing: some View {
         ZStack {
-            Circle()
-                .stroke(Color.white.opacity(0.08), lineWidth: 6)
+            // Precision instrument tick marks
+            ForEach(0..<60, id: \.self) { tick in
+                let isMajor = tick % 5 == 0
+                Rectangle()
+                    .fill(Color.white.opacity(isMajor ? 0.16 : 0.06))
+                    .frame(width: isMajor ? 1.5 : 1, height: isMajor ? 7 : 4)
+                    .offset(y: -96)
+                    .rotationEffect(.degrees(Double(tick) * 6))
+            }
 
+            // Inner dial backing
+            Circle()
+                .fill(FocusTheme.surface.opacity(0.75))
+                .frame(width: 170, height: 170)
+                .overlay(
+                    Circle()
+                        .stroke(FocusTheme.border, lineWidth: 1)
+                )
+
+            // Base track ring
+            Circle()
+                .stroke(Color.white.opacity(0.07), lineWidth: 7)
+                .frame(width: 162, height: 162)
+
+            // Soft glow behind active progress arc
+            Circle()
+                .trim(from: 0, to: engine.progress)
+                .stroke(
+                    accent.opacity(0.35),
+                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                )
+                .frame(width: 162, height: 162)
+                .rotationEffect(.degrees(-90))
+                .blur(radius: 6)
+
+            // Crisp active progress arc
             Circle()
                 .trim(from: 0, to: engine.progress)
                 .stroke(
                     accent,
-                    style: StrokeStyle(lineWidth: 6, lineCap: .round)
+                    style: StrokeStyle(lineWidth: 7, lineCap: .round)
                 )
+                .frame(width: 162, height: 162)
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.25), value: engine.progress)
 
             VStack(spacing: 6) {
                 Text(engine.phase.shortLabel)
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .tracking(1.6)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .tracking(2.0)
                     .foregroundStyle(accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(accent.opacity(0.12))
+                    .clipShape(Capsule())
 
                 Text(engine.formattedTime)
-                    .font(.system(size: 42, weight: .bold, design: .monospaced))
+                    .font(.system(size: 40, weight: .bold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(FocusTheme.textPrimary)
 
@@ -91,8 +191,8 @@ struct PopoverContentView: View {
                     .foregroundStyle(FocusTheme.textMuted)
             }
         }
-        .frame(width: 176, height: 176)
-        .padding(.vertical, 4)
+        .frame(width: 204, height: 204)
+        .padding(.vertical, 2)
     }
 
     private var statusSubtitle: String {
@@ -120,15 +220,16 @@ struct PopoverContentView: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: engine.status == .running ? "pause.fill" : "play.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(engine.status == .running ? "Pause" : (engine.status == .paused ? "Resume" : "Start"))
+                        .font(.system(size: 12, weight: .bold))
+                    Text(engine.status == .running ? "Pause" : (engine.status == .paused ? "Resume" : "Start Focus"))
                         .font(.system(size: 13, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 36)
+                .frame(height: 38)
                 .background(accent)
                 .foregroundStyle(Color.black)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .shadow(color: accent.opacity(0.28), radius: 10, y: 3)
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.space, modifiers: [])
@@ -149,15 +250,15 @@ struct PopoverContentView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 36, height: 36)
+                .font(.system(size: 13, weight: .semibold))
+                .frame(width: 38, height: 38)
                 .background(FocusTheme.surface)
                 .foregroundStyle(FocusTheme.textPrimary)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(FocusTheme.border, lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(help)
@@ -178,17 +279,17 @@ struct PopoverContentView: View {
                             .foregroundStyle(isSelected ? accent : FocusTheme.textMuted)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
+                    .padding(.vertical, 8)
                     .background(isSelected ? accent.opacity(0.14) : FocusTheme.surface)
                     .foregroundStyle(isSelected ? FocusTheme.textPrimary : FocusTheme.textMuted)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
                             .stroke(
-                                isSelected ? accent.opacity(0.45) : FocusTheme.border,
+                                isSelected ? accent.opacity(0.5) : FocusTheme.border,
                                 lineWidth: 1
                             )
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -197,8 +298,6 @@ struct PopoverContentView: View {
 
     private var settingsPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Divider().overlay(FocusTheme.border)
-
             if engine.selectedPreset.id == "custom" {
                 HStack {
                     Text("Focus (min)")
@@ -225,6 +324,8 @@ struct PopoverContentView: View {
                     )
                     .font(.system(size: 12, design: .monospaced))
                 }
+
+                Divider().overlay(FocusTheme.border)
             }
 
             Toggle("Completion chime", isOn: $engine.soundEnabled)
@@ -265,9 +366,14 @@ struct PopoverContentView: View {
 
     private var footerRow: some View {
         HStack {
-            Text(engine.todayLoops == 1 ? "1 loop today" : "\(engine.todayLoops) loops today")
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(FocusTheme.textMuted)
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(engine.todayLoops > 0 ? accent : FocusTheme.textMuted.opacity(0.4))
+                    .frame(width: 5, height: 5)
+                Text(engine.todayLoops == 1 ? "1 loop today" : "\(engine.todayLoops) loops today")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(FocusTheme.textMuted)
+            }
 
             Spacer()
 
@@ -289,10 +395,9 @@ struct PopoverContentView: View {
                     .foregroundStyle(FocusTheme.textMuted)
             }
             .buttonStyle(.plain)
-            .padding(.leading, 8)
+            .padding(.leading, 10)
             .help("Quit FocusLoop")
             .keyboardShortcut("q", modifiers: .command)
         }
     }
 }
-
