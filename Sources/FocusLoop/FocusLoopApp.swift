@@ -5,6 +5,7 @@ import FocusLoopCore
 @main
 struct FocusLoopApp: App {
     @Environment(\.openWindow) private var openWindow
+    @AppStorage("focusloop.hasSeenWelcome") private var hasSeenWelcome = false
     @State private var engine: FocusTimerEngine
     @State private var launchAtLogin = LaunchAtLoginManager()
     @State private var isFloating = false
@@ -21,13 +22,26 @@ struct FocusLoopApp: App {
 
     var body: some Scene {
         Window("FocusLoop", id: "main") {
-            PopoverContentView(
-                engine: engine,
-                launchAtLogin: launchAtLogin,
-                isWindowMode: true,
-                isFloating: $isFloating
-            )
+            Group {
+                if hasSeenWelcome {
+                    PopoverContentView(
+                        engine: engine,
+                        launchAtLogin: launchAtLogin,
+                        isWindowMode: true,
+                        isFloating: $isFloating
+                    )
+                } else {
+                    WelcomeView {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            hasSeenWelcome = true
+                        }
+                    }
+                }
+            }
             .background(WindowConfigurator(isFloating: isFloating))
+            .onAppear {
+                NSApp.activate(ignoringOtherApps: true)
+            }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
