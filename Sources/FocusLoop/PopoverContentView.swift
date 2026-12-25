@@ -66,10 +66,15 @@ struct PopoverContentView: View {
                         .frame(width: 3.5, height: 3.5)
                 }
 
-                Text("FOCUSLOOP")
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .tracking(1.6)
-                    .foregroundStyle(FocusTheme.textPrimary.opacity(0.85))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("FOCUSLOOP")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .tracking(1.6)
+                        .foregroundStyle(FocusTheme.textPrimary.opacity(0.9))
+                    Link("by DigiRevLabs", destination: URL(string: "https://digirevlabs.com")!)
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(accent.opacity(0.85))
+                }
             }
 
             Spacer()
