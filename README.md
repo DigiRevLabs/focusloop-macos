@@ -28,7 +28,7 @@ No accounts. No cloud sync. No analytics. No subscriptions. Just 25 minutes of f
    (or go to **System Settings → Privacy & Security → Open Anyway**).
 
 ### Option 2: Build from Source
-Requires macOS 14+ and Swift 6 (Xcode Command Line Tools):
+Requires **macOS 13.0 Ventura or later** (Universal Binary: Apple Silicon & Intel Macs) and Swift 6 (Xcode Command Line Tools):
 
 ```bash
 git clone https://github.com/DigiRevLabs/focusloop-macos.git
@@ -52,8 +52,8 @@ swift test
 # Run directly from CLI
 swift run FocusLoop
 
-# Build release .app bundle
-bash scripts/bundle-app.sh 0.1.0
+# Build release Universal .app bundle (arm64 + x86_64)
+bash scripts/bundle-app.sh 0.2.2
 ```
 
 ## License

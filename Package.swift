@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "FocusLoop",
     platforms: [
-        .macOS(.v14)
+        .macOS(.v13)
     ],
     products: [
         .executable(name: "FocusLoop", targets: ["FocusLoop"]),

@@ -3,7 +3,7 @@ import SwiftUI
 import FocusLoopCore
 
 struct MenuBarLabel: View {
-    let engine: FocusTimerEngine
+    @ObservedObject var engine: FocusTimerEngine
 
     var body: some View {
         HStack(spacing: 5) {

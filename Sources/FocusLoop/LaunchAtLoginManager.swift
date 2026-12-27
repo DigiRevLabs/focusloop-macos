@@ -1,12 +1,11 @@
+import Combine
 import Foundation
-import Observation
 import ServiceManagement
 
 @MainActor
-@Observable
-final class LaunchAtLoginManager {
-    private(set) var isEnabled: Bool = false
-    private(set) var statusMessage: String?
+final class LaunchAtLoginManager: ObservableObject {
+    @Published private(set) var isEnabled: Bool = false
+    @Published private(set) var statusMessage: String?
 
     init() {
         refresh()

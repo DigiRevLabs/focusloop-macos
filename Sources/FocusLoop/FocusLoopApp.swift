@@ -6,8 +6,8 @@ import FocusLoopCore
 struct FocusLoopApp: App {
     @Environment(\.openWindow) private var openWindow
     @AppStorage("focusloop.hasSeenWelcome") private var hasSeenWelcome = false
-    @State private var engine: FocusTimerEngine
-    @State private var launchAtLogin = LaunchAtLoginManager()
+    @StateObject private var engine: FocusTimerEngine
+    @StateObject private var launchAtLogin = LaunchAtLoginManager()
     @State private var isFloating = false
 
     init() {
@@ -17,7 +17,7 @@ struct FocusLoopApp: App {
                 SoundFeedback.playCompletion(for: finishedPhase)
             }
         }
-        _engine = State(initialValue: timerEngine)
+        _engine = StateObject(wrappedValue: timerEngine)
     }
 
     var body: some Scene {
@@ -32,7 +32,7 @@ struct FocusLoopApp: App {
                     )
                 } else {
                     WelcomeView {
-                        withAnimation(.snappy(duration: 0.25)) {
+                        withAnimation(.easeOut(duration: 0.25)) {
                             hasSeenWelcome = true
                         }
                     }

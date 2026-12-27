@@ -1,19 +1,18 @@
+import Combine
 import Foundation
-import Observation
 
 @MainActor
-@Observable
-public final class FocusTimerEngine {
+public final class FocusTimerEngine: ObservableObject {
     public static let loopsPerCycle = 4
 
-    public private(set) var phase: TimerPhase = .focus
-    public private(set) var status: TimerStatus = .idle
-    public private(set) var remainingSeconds: TimeInterval
-    public private(set) var completedFocusInCycle: Int = 0
-    public private(set) var todayLoops: Int = 0
-    public private(set) var selectedPreset: TimerPreset
+    @Published public private(set) var phase: TimerPhase = .focus
+    @Published public private(set) var status: TimerStatus = .idle
+    @Published public private(set) var remainingSeconds: TimeInterval
+    @Published public private(set) var completedFocusInCycle: Int = 0
+    @Published public private(set) var todayLoops: Int = 0
+    @Published public private(set) var selectedPreset: TimerPreset
 
-    public var customFocusMinutes: Int {
+    @Published public var customFocusMinutes: Int {
         didSet {
             let clamped = max(1, min(180, customFocusMinutes))
             if customFocusMinutes != clamped {
@@ -27,7 +26,7 @@ public final class FocusTimerEngine {
         }
     }
 
-    public var customBreakMinutes: Int {
+    @Published public var customBreakMinutes: Int {
         didSet {
             let clamped = max(1, min(60, customBreakMinutes))
             if customBreakMinutes != clamped {
@@ -41,11 +40,11 @@ public final class FocusTimerEngine {
         }
     }
 
-    public var soundEnabled: Bool {
+    @Published public var soundEnabled: Bool {
         didSet { defaults.set(soundEnabled, forKey: Keys.soundEnabled) }
     }
 
-    public var autoStartNextPhase: Bool {
+    @Published public var autoStartNextPhase: Bool {
         didSet { defaults.set(autoStartNextPhase, forKey: Keys.autoStartNextPhase) }
     }
 

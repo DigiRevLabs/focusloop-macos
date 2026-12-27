@@ -3,8 +3,8 @@ import SwiftUI
 import FocusLoopCore
 
 struct PopoverContentView: View {
-    @Bindable var engine: FocusTimerEngine
-    let launchAtLogin: LaunchAtLoginManager
+    @ObservedObject var engine: FocusTimerEngine
+    @ObservedObject var launchAtLogin: LaunchAtLoginManager
     let isWindowMode: Bool
     var isFloating: Binding<Bool>? = nil
     var onOpenMainWindow: (() -> Void)? = nil
@@ -47,7 +47,7 @@ struct PopoverContentView: View {
         .frame(width: 320)
         .background(FocusTheme.background)
         .foregroundStyle(FocusTheme.textPrimary)
-        .animation(.snappy(duration: 0.22), value: showSettings)
+        .animation(.easeOut(duration: 0.22), value: showSettings)
         .animation(.easeOut(duration: 0.3), value: engine.phase)
     }
 
@@ -89,7 +89,7 @@ struct PopoverContentView: View {
                                 : Color.white.opacity(0.14)
                         )
                         .frame(width: index < engine.completedFocusInCycle ? 12 : 6, height: 5)
-                        .animation(.snappy(duration: 0.25), value: engine.completedFocusInCycle)
+                        .animation(.easeOut(duration: 0.25), value: engine.completedFocusInCycle)
                 }
             }
             .help("Completed focus loops in current 4-loop cycle")
