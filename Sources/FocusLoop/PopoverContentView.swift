@@ -17,18 +17,6 @@ struct PopoverContentView: View {
 
     var body: some View {
         ZStack {
-            // Subtle ambient top glow matching current phase
-            RadialGradient(
-                colors: [
-                    accent.opacity(engine.status == .running ? 0.16 : 0.08),
-                    Color.clear
-                ],
-                center: .top,
-                startRadius: 10,
-                endRadius: 230
-            )
-            .ignoresSafeArea()
-
             VStack(spacing: 16) {
                 headerRow
                 timerRing

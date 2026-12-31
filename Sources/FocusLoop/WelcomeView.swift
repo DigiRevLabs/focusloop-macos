@@ -5,40 +5,32 @@ struct WelcomeView: View {
 
     var body: some View {
         ZStack {
-            RadialGradient(
-                colors: [
-                    FocusTheme.focusAccent.opacity(0.18),
-                    Color.clear
-                ],
-                center: .top,
-                startRadius: 10,
-                endRadius: 240
-            )
-            .ignoresSafeArea()
-
             VStack(spacing: 18) {
                 // Brand emblem
                 ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(FocusTheme.surface)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(FocusTheme.border, lineWidth: 1)
+                        )
+                        .frame(width: 56, height: 56)
                     Circle()
-                        .fill(FocusTheme.focusAccent.opacity(0.14))
-                        .frame(width: 64, height: 64)
-                    Circle()
-                        .stroke(Color.white.opacity(0.10), lineWidth: 5)
-                        .frame(width: 44, height: 44)
+                        .stroke(Color.white.opacity(0.10), lineWidth: 4)
+                        .frame(width: 36, height: 36)
                     Circle()
                         .trim(from: 0, to: 0.74)
                         .stroke(
                             FocusTheme.focusAccent,
-                            style: StrokeStyle(lineWidth: 5, lineCap: .round)
+                            style: StrokeStyle(lineWidth: 4, lineCap: .round)
                         )
-                        .frame(width: 44, height: 44)
+                        .frame(width: 36, height: 36)
                         .rotationEffect(.degrees(-90))
-                        .shadow(color: FocusTheme.focusAccent.opacity(0.6), radius: 6)
                     Circle()
                         .fill(FocusTheme.textPrimary)
-                        .frame(width: 6, height: 6)
+                        .frame(width: 5, height: 5)
                 }
-                .padding(.top, 6)
+                .padding(.top, 8)
 
                 VStack(spacing: 6) {
                     Text("Welcome to FocusLoop")
@@ -87,11 +79,10 @@ struct WelcomeView: View {
                             .font(.system(size: 12, weight: .bold))
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 38)
-                    .background(FocusTheme.focusAccent)
-                    .foregroundStyle(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .shadow(color: FocusTheme.focusAccent.opacity(0.28), radius: 10, y: 3)
+                    .frame(height: 36)
+                    .background(FocusTheme.textPrimary)
+                    .foregroundStyle(FocusTheme.background)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.return, modifiers: [])
